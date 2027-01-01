@@ -12,9 +12,15 @@
     const [y, m, d] = key.split('-').map(Number);
     return dateKey(new Date(y, m - 1, d + offset, 12));
   }
+  function baseUnit(entry) {
+    return entry.ml != null ? 'mL' : 'g';
+  }
+  function quantity(entry) {
+    return entry.ml ?? entry.grams;
+  }
   function scaled(entry) {
     return Object.fromEntries(
-      KEYS.map((k) => [k, (Number(entry[k]) * Number(entry.grams)) / 100]),
+      KEYS.map((k) => [k, (Number(entry[k]) * Number(quantity(entry))) / 100]),
     );
   }
   function totals(entries) {
@@ -42,12 +48,19 @@
     let kcal = number(n['energy-kcal_100g']);
     if (kcal === '' && number(n.energy_100g) !== '')
       kcal = Math.round((Number(n.energy_100g) / 4.184) * 10) / 10;
+    // Open Food Facts also uses *_100g keys for nutrition per 100 mL.
+    const serving =
+      p.serving_quantity_unit === 'ml' && number(p.serving_quantity) > 0
+        ? Number(p.serving_quantity)
+        : null;
     return {
-      name: [p.product_name || p.product_name_en || 'Unnamed product', p.brands]
+      name: [p.product_name_en || p.product_name || 'Unnamed product', p.brands]
         .filter(Boolean)
         .join(' · '),
       barcode: String(barcode),
-      grams: 100,
+      ...(p.nutrition_data_per === '100ml'
+        ? { ml: serving || 100, servingMl: serving }
+        : { grams: 100 }),
       kcal,
       protein: number(n.proteins_100g),
       carbs: number(n.carbohydrates_100g),
@@ -60,8 +73,9 @@
       e &&
       typeof e.name === 'string' &&
       e.name.trim() &&
-      Number(e.grams) > 0 &&
-      Number.isFinite(Number(e.grams)) &&
+      (e.ml == null || e.grams == null) &&
+      Number(quantity(e)) > 0 &&
+      Number.isFinite(Number(quantity(e))) &&
       KEYS.every(
         (k) =>
           e[k] !== '' &&
@@ -141,6 +155,8 @@
     goalOrder,
     dateKey,
     shiftDate,
+    baseUnit,
+    quantity,
     scaled,
     totals,
     fromProduct,

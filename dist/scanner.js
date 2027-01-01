@@ -24,6 +24,7 @@ function scanDialog(meal = defaultMeal()) {
   modal(
     'Scan barcode',
     `
+ <div id="scanner-view">
  <div class="scanner-box">
    <video id="video" playsinline muted autoplay></video>
    <div class="scan-guide"></div>
@@ -37,22 +38,105 @@ function scanDialog(meal = defaultMeal()) {
  </div>
  <select id="camera-select" aria-label="Choose camera" hidden></select>
  <button class="btn secondary" id="start-camera">Start camera</button>
- <p class="message" id="scan-message" role="status">Centre the barcode in the frame.</p>
- <form id="barcode-form"><div class="scan-input">
- <label class="field">Barcode number<input name="barcode" inputmode="numeric" pattern="[0-9]{8,14}" required placeholder="Enter barcode"></label>
+ </div>
+ <p class="message" id="scan-message" role="status" aria-atomic="true">Centre the barcode in the frame.</p>
+ <form id="barcode-form" novalidate><div class="scan-input">
+ <label class="field">Barcode number<input name="barcode" inputmode="numeric" autocomplete="off" required aria-describedby="scan-message" placeholder="Enter barcode"></label>
  <button class="btn" type="submit">Look up</button></div></form>
+ <button class="btn secondary" id="scan-again" hidden>Scan again</button>
  <button class="btn secondary" id="scan-manual">Enter food manually</button>`,
   );
-  $('start-camera').onclick = () => startCamera(meal);
+  const form = $('barcode-form');
+  $('start-camera').onclick = $('scan-again').onclick = () => startCamera(meal);
   $('camera-select').onchange = (e) => startCamera(meal, e.target.value);
   $('scan-manual').onclick = () =>
-    foodForm({ barcode: $('barcode-form').elements.barcode.value }, meal);
-  $('barcode-form').onsubmit = (e) => {
+    foodForm({ barcode: barcodeNumber(form.elements.barcode.value) }, meal);
+  form.elements.barcode.oninput = () => {
+    if ($('scan-message').dataset.state === 'error') {
+      lookupStatus('ready', 'Check all digits, including any leading zeros.');
+    }
+  };
+  form.onsubmit = (e) => {
     e.preventDefault();
-    lookup($('barcode-form').elements.barcode.value, meal);
+    lookup(form.elements.barcode.value, meal);
   };
   $('modal').scrollTop = 0;
   startCamera(meal);
+}
+
+function barcodeNumber(input) {
+  return String(input).replace(/[\s-]/g, '');
+}
+
+async function fetchProduct(code, signal) {
+  const missing =
+    'Open Food Facts has no match for ' +
+    code +
+    '. Check the digits or enter the food manually.';
+  const invalid = 'Open Food Facts sent an unreadable response. Try again.';
+  try {
+    const response = await fetch(
+      'https://world.openfoodfacts.org/api/v2/product/' +
+        encodeURIComponent(code) +
+        '.json?fields=code,product_name,product_name_en,brands,nutriments,nutrition_data_per,serving_quantity,serving_quantity_unit',
+      { signal, cache: 'no-store' },
+    );
+    if (response.status === 404) return { error: missing };
+    if (response.status === 429)
+      return {
+        error:
+          'Open Food Facts received too many requests (429). Wait a minute and retry.',
+      };
+    if (!response.ok)
+      return {
+        error:
+          'Open Food Facts returned an error (HTTP ' +
+          response.status +
+          '). Try again shortly.',
+      };
+    const result = await response.json();
+    if (result?.status === 0) return { error: missing };
+    if (
+      !result?.product ||
+      typeof result.product !== 'object' ||
+      Array.isArray(result.product)
+    )
+      return { error: invalid };
+    const food = Core.fromProduct(result, code);
+    return food ? { food } : { error: invalid };
+  } catch (error) {
+    if (signal.aborted)
+      return {
+        error:
+          'Open Food Facts took longer than 12 seconds. Tap Retry to try again.',
+      };
+    if (error.name === 'SyntaxError') return { error: invalid };
+    return {
+      error:
+        navigator.onLine === false
+          ? 'You’re offline. Reconnect to look up this barcode.'
+          : 'Couldn’t reach Open Food Facts. Check your connection and retry.',
+    };
+  }
+}
+
+function lookupStatus(state, message) {
+  const loading = state === 'loading';
+  const form = $('barcode-form');
+  const btn = form.querySelector('button');
+  const msg = $('scan-message');
+  $('scanner-view').hidden = state !== 'camera';
+  $('scan-again').hidden = loading || state === 'camera';
+  form.setAttribute('aria-busy', String(loading));
+  form.elements.barcode.readOnly = loading;
+  btn.disabled = loading;
+  btn.textContent = loading
+    ? 'Checking…'
+    : state === 'error'
+      ? 'Retry'
+      : 'Look up';
+  msg.dataset.state = state;
+  msg.textContent = message;
 }
 
 async function listCameras(session, track) {
@@ -229,6 +313,7 @@ async function readCamera(session, meal) {
 
 async function startCamera(meal, deviceId = preferredCamera) {
   stopCamera();
+  lookupStatus('camera', 'Requesting camera access…');
   const msg = $('scan-message'),
     btn = $('start-camera'),
     video = $('video');
@@ -239,7 +324,6 @@ async function startCamera(meal, deviceId = preferredCamera) {
     return;
   }
   btn.disabled = true;
-  msg.textContent = 'Requesting camera access…';
   const session = { video, abort: new AbortController(), crop: 1 };
   scanSession = session;
   const fail = (message) => {

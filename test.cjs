@@ -279,3 +279,78 @@ assert(shell.has(new URL('foods.json', base).href));
 console.log(
   'Passed: catalogue, ranking, personal suggestions, household units and nutrition scaling.',
 );
+
+async function testLookup() {
+  const scanner = {
+    Core: C,
+    matchMedia: () => ({ matches: false }),
+    window: { addEventListener() {} },
+    navigator: { onLine: true },
+  };
+  vm.runInNewContext(fs.readFileSync('./dist/scanner.js', 'utf8'), scanner);
+  const code = scanner.barcodeNumber('0 61400-00058 8');
+  assert.equal(code, '061400000588');
+  assert.equal(B.decodeLine(line(ean13('0' + code), 4)), code);
+  const request = (body, status = 200) => {
+    scanner.fetch = async () => ({
+      ok: status === 200,
+      status,
+      json: async () => body,
+    });
+    return scanner.fetchProduct(code, { aborted: false });
+  };
+  for (const [status, error] of [
+    [404, /no match/],
+    [429, /429/],
+    [503, /503/],
+  ])
+    assert.match((await request(null, status)).error, error);
+  assert.match((await request({ status: 0 })).error, /no match/);
+  assert.match((await request({})).error, /unreadable/);
+  scanner.fetch = async () => {
+    throw new TypeError('network');
+  };
+  assert.match(
+    (await scanner.fetchProduct(code, { aborted: true })).error,
+    /12 seconds/,
+  );
+  assert.match((await scanner.fetchProduct(code, {})).error, /connection/);
+  scanner.navigator.onLine = false;
+  assert.match((await scanner.fetchProduct(code, {})).error, /offline/);
+  const { food } = await request({
+    status: 1,
+    product: {
+      product_name: 'Bouillon Concentré Poulet',
+      product_name_en: 'Chicken Broth',
+      brands: 'Knorr',
+      serving_quantity_unit: 'ml',
+      serving_quantity: 7.5,
+      nutrition_data_per: '100ml',
+      nutriments: {
+        'energy-kcal_100g': 1000 / 7.5,
+        proteins_100g: 100 / 7.5,
+        carbohydrates_100g: 100 / 7.5,
+        fat_100g: 10 / 7.5,
+      },
+    },
+  });
+  assert.equal(food.name, 'Chicken Broth · Knorr');
+  assert.equal(food.ml, 7.5);
+  assert(Math.abs(C.scaled(food).kcal - 10) < 1e-10);
+  assert.equal(C.scaled(food).carbs, 1);
+  assert.equal(C.baseUnit(food), 'mL');
+  assert(C.isValidEntry(food));
+  assert(!C.isValidEntry({ ...food, grams: 10 }));
+  const measures = Foods.units(food);
+  assert.equal(Foods.defaultUnit(measures, 'g'), 'mL');
+  assert.equal(Foods.defaultUnit(measures, 'household'), 'serving');
+  assert.equal(measures.get('serving'), measures.get('tsp') * 1.5);
+  assert(!measures.has('g'));
+  console.log(
+    'Passed: barcode lookup errors, UPC formatting and liquid serving sizes.',
+  );
+}
+testLookup().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

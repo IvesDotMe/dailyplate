@@ -1465,16 +1465,57 @@ select,
   margin-top: 10px;
 }
 #camera-select[hidden],
+#scan-again[hidden],
 #start-camera[hidden] {
   display: none;
 }
 #start-camera,
+#scan-again,
 #scan-manual {
   width: 100%;
   margin-top: 12px;
 }
 #scan-message {
   min-height: 2.9em;
+}
+#scan-message:is([data-state='loading'], [data-state='error']) {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 16px;
+  font-size: 15px;
+  font-weight: 550;
+  background: var(--wash);
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+#scan-message[data-state='loading']::before {
+  content: '';
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 3px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #scan-message[data-state='loading']::before {
+    animation: lookup-spin 0.85s linear infinite;
+  }
+}
+@keyframes lookup-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+#scan-message[data-state='error'] {
+  background: #ffe8e0;
+  color: #873129;
+}
+:root[data-mode='dark'] #scan-message[data-state='error'] {
+  background: #492a28;
+  color: #ffc4b6;
 }
 .scan-input .field {
   min-width: 0;

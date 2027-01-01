@@ -25,6 +25,7 @@ function bindUnits() {
   };
 }
 const unitNames = {
+  mL: 'Millilitres (mL)',
   g: 'Grams (g)',
   oz: 'Ounces (oz)',
   tbsp: 'Tablespoon',
@@ -36,16 +37,15 @@ function unitLabel(label) {
     : label[0].toUpperCase() + label.slice(1);
 }
 function portionText(food) {
+  const total = fmt(C.quantity(food), 2) + ' ' + C.baseUnit(food);
   if (
     !food.unit ||
-    food.unit === 'g' ||
+    food.unit === C.baseUnit(food) ||
     typeof food.unit !== 'string' ||
     !Number.isFinite(food.amount)
   )
-    return fmt(food.grams, 1) + ' g';
-  return (
-    fmt(food.amount, 3) + ' ' + food.unit + ' (' + fmt(food.grams, 1) + ' g)'
-  );
+    return total;
+  return fmt(food.amount, 3) + ' ' + food.unit + ' (' + total + ')';
 }
 
 let catalogue, loadingFoods;
@@ -93,13 +93,14 @@ function foodFields(food, meal) {
    )
    .join('')}</div>
  <p class="form-note" id="equivalent"></p>
- <h3>Nutrition per 100 g</h3><p class="form-note" id="food-source"></p>`;
+ <h3>Nutrition per 100 ${C.baseUnit(food)}</h3><p class="form-note" id="food-source"></p>`;
 }
 
 function bindPortions(form, food, edit, preview) {
   const { amount, unit, unitGrams } = form.elements;
   const weight = $('unit-weight');
   const options = Foods.units(food);
+  const base = C.baseUnit(food);
   const custom = new Map();
   for (const [label, g] of options) {
     unit.add(
@@ -110,37 +111,45 @@ function bindPortions(form, food, edit, preview) {
     edit && options.has(food.unit)
       ? food.unit
       : Foods.defaultUnit(options, unitPreference);
-  if (edit && food.grams !== undefined && !food.unit) previous = 'g';
+  if (edit && !food.unit) previous = base;
   unit.value = previous;
   const existing =
-    food.grams !== undefined && (edit || food.unit || !food.barcode);
-  let exact = existing ? Number(food.grams) : null;
-  const gramsPerUnit = () => options.get(unit.value) ?? unitGrams.valueAsNumber;
+    food.ml != null ||
+    (food.grams !== undefined && (edit || food.unit || !food.barcode));
+  let exact = existing ? Number(C.quantity(food)) : null;
+  const perUnit = () => options.get(unit.value) ?? unitGrams.valueAsNumber;
   function showUnit() {
     const manual = options.get(unit.value) === null;
     weight.hidden = unitGrams.disabled = !manual;
     weight.firstElementChild.textContent = 'Grams per ' + unit.value;
     unitGrams.value = custom.get(unit.value) || '';
-    $('fractions').hidden = unit.value === 'g';
+    $('fractions').hidden = unit.value === base;
     const value =
-      exact === null ? (unit.value === 'g' ? 100 : 1) : exact / gramsPerUnit();
+      exact === null ? (unit.value === base ? 100 : 1) : exact / perUnit();
     amount.value = Number.isFinite(value) ? Number(value.toFixed(5)) : 1;
   }
   function values() {
-    const factor = gramsPerUnit();
-    const grams = exact ?? amount.valueAsNumber * factor;
+    const factor = perUnit();
+    const total = exact ?? amount.valueAsNumber * factor;
     const portions = Array.isArray(food.portions) ? [...food.portions] : [];
     if (options.get(unit.value) === null && factor > 0)
       portions.push([unit.value, factor]);
-    return { grams, unit: unit.value, amount: grams / factor, portions };
+    return {
+      [base === 'mL' ? 'ml' : 'grams']: total,
+      unit: unit.value,
+      amount: total / factor,
+      portions,
+    };
   }
   function describe() {
-    const { grams } = values();
-    const n = gramsPerUnit();
+    const total = C.quantity(values());
+    const n = perUnit();
     $('equivalent').textContent =
-      unit.value === 'g' || !(grams > 0) || !(n > 0)
-        ? ''
-        : `${fmt(grams, 2)} g total · 1 ${unit.value} ≈ ${fmt(n, 3)} g`;
+      unit.value === base || !(total > 0) || !(n > 0)
+        ? base === 'mL' && food.servingMl > 0
+          ? `1 serving = ${fmt(food.servingMl, 2)} mL`
+          : ''
+        : `${fmt(total, 2)} ${base} total · 1 ${unit.value} ≈ ${fmt(n, 3)} ${base}`;
   }
   unit.onchange = () => {
     const prior = options.get(previous) ?? unitGrams.valueAsNumber;
@@ -164,7 +173,7 @@ function bindPortions(form, food, edit, preview) {
       const portion = Number(btn.dataset.portion);
       amount.value = Number(portion.toFixed(5));
       amountChanged = true;
-      exact = gramsPerUnit() > 0 ? portion * gramsPerUnit() : null;
+      exact = perUnit() > 0 ? portion * perUnit() : null;
       preview();
     };
   showUnit();
@@ -207,7 +216,7 @@ function bindSearch(form, pick) {
           { food, personal },
           i,
         ) => `<div role="option" aria-selected="false" id="food-match-${i}" data-index="${i}">
-   <strong>${esc(food.name)}</strong><small>${personal ? 'My foods' : 'USDA'} · ${fmt(food.kcal)} kcal / 100 g</small></div>`,
+   <strong>${esc(food.name)}</strong><small>${personal ? 'My foods' : 'USDA'} · ${fmt(food.kcal)} kcal / 100 ${C.baseUnit(food)}</small></div>`,
       )
       .join('');
     list.scrollTop = 0;

@@ -91,6 +91,7 @@
       }
       const key = JSON.stringify([
         food.name,
+        food.ml != null,
         food.kcal,
         food.protein,
         food.carbs,
@@ -104,6 +105,15 @@
     return results;
   }
   function units(food) {
+    if (food.ml != null) {
+      const volumes = new Map([['mL', 1]]);
+      if (Number.isFinite(food.servingMl) && food.servingMl > 0)
+        volumes.set('serving', food.servingMl);
+      volumes.set('tsp', 5);
+      volumes.set('tbsp', 15);
+      volumes.set('metric cup', 250);
+      return volumes;
+    }
     const options = new Map([
       ['g', 1],
       ['oz', GRAMS_PER_OUNCE],
@@ -158,6 +168,10 @@
     return options;
   }
   function defaultUnit(options, preference) {
+    if (options.has('mL') && !options.has('g'))
+      return preference === 'household' && options.has('serving')
+        ? 'serving'
+        : 'mL';
     if (preference === 'oz') return 'oz';
     if (preference === 'household') {
       if (options.has('egg')) return 'egg';

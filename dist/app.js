@@ -7,7 +7,7 @@ let state = { entries: [], favorites: [] },
   storageError = false,
   view = 'today',
   day = C.dateKey(),
-  lookupToken = 0,
+  activeLookup,
   toastTimer,
   filter = '';
 try {
@@ -60,6 +60,7 @@ const isFav = (e) =>
   state.favorites.some(
     (f) =>
       f.name === e.name &&
+      C.baseUnit(f) === C.baseUnit(e) &&
       String(f.barcode || '') === String(e.barcode || '') &&
       C.KEYS.every((k) => Number(f[k]) === Number(e[k])),
   );
@@ -169,7 +170,9 @@ function favItems() {
             fmt(f.carbs, 1) +
             ' g C · ' +
             fmt(f.fat, 1) +
-            ' g F / 100 g</div></div><button class="btn soft" data-use="' +
+            ' g F / 100 ' +
+            C.baseUnit(f) +
+            '</div></div><button class="btn soft" data-use="' +
             esc(f.id) +
             '">+ Log</button><button class="icon-btn" data-removefav="' +
             esc(f.id) +
@@ -239,7 +242,8 @@ function defaultMeal() {
   return h < 11 ? 'Breakfast' : h < 15 ? 'Lunch' : h < 21 ? 'Dinner' : 'Snacks';
 }
 function cancelLookup() {
-  lookupToken++;
+  activeLookup?.abort();
+  activeLookup = null;
 }
 function closeModal() {
   stopCamera();
@@ -282,6 +286,9 @@ function foodForm(initial = {}, meal = defaultMeal(), edit = false) {
       ...initial,
     },
     selected = e.meal || meal;
+  // Keep repeating decimals from the API readable on narrow screens.
+  const displayValue = (v) =>
+    Number.isFinite(v) ? Number(v.toPrecision(6)) : v;
   modal(
     edit ? 'Edit food' : 'Add food',
     '<form id="food-form">' +
@@ -300,7 +307,7 @@ function foodForm(initial = {}, meal = defaultMeal(), edit = false) {
             '<input type="number" inputmode="decimal" name="' +
             k +
             '" required min="0" step="any" value="' +
-            esc(e[k]) +
+            esc(displayValue(e[k])) +
             '" placeholder="0"></label>',
         )
         .join('') +
@@ -336,7 +343,8 @@ function foodForm(initial = {}, meal = defaultMeal(), edit = false) {
       $('food-form').elements.amount.select();
     }
   });
-  if (e.source && !edit)
+  // Allow a scanned product to be renamed without discarding its label or barcode.
+  if (e.source && !e.barcode && !edit)
     form.elements.name.addEventListener(
       'input',
       () => {
@@ -367,7 +375,12 @@ function foodForm(initial = {}, meal = defaultMeal(), edit = false) {
       name: String(f.get('name')).trim(),
       ...portion.values(),
       meal: f.get('meal'),
-      ...Object.fromEntries(C.KEYS.map((k) => [k, String(f.get(k))])),
+      ...Object.fromEntries(
+        C.KEYS.map((k) => {
+          const value = String(f.get(k));
+          return [k, value === String(displayValue(e[k])) ? e[k] : value];
+        }),
+      ),
     };
   }
   const otherFoods = state.goal
@@ -403,7 +416,6 @@ function foodForm(initial = {}, meal = defaultMeal(), edit = false) {
       ...entry,
       id: edit ? e.id : uid(),
       date: edit ? e.date : day,
-      grams: Number(entry.grams),
       ...Object.fromEntries(C.KEYS.map((k) => [k, Number(entry[k])])),
     };
     let favorites = state.favorites;
@@ -436,12 +448,20 @@ function foodForm(initial = {}, meal = defaultMeal(), edit = false) {
     };
 }
 async function lookup(code, meal) {
-  code = String(code).trim();
+  if (activeLookup) return;
+  stopCamera();
+  code = barcodeNumber(code);
+  const input = $('barcode-form').elements.barcode;
+  input.value = code;
+  input.blur();
+  $('modal').scrollTop = 0;
   if (!/^\d{8}$|^\d{12,14}$/.test(code)) {
-    $('scan-message').textContent = 'Enter an 8, 12, 13 or 14-digit barcode.';
+    lookupStatus(
+      'error',
+      'Enter 8, 12, 13 or 14 digits. Include any leading zeros.',
+    );
     return;
   }
-  stopCamera();
   const cached = [...state.favorites, ...state.entries]
     .reverse()
     .find((e) => String(e.barcode) === code && C.isValidEntry(e));
@@ -450,46 +470,26 @@ async function lookup(code, meal) {
     foodForm(food, meal);
     return;
   }
-  const token = ++lookupToken,
-    msg = $('scan-message'),
-    btn = $('barcode-form').querySelector('button');
-  btn.disabled = true;
-  $('start-camera').disabled = true;
-  msg.textContent = 'Looking up product…';
+  const controller = new AbortController();
+  activeLookup = controller;
+  const timer = setTimeout(() => controller.abort(), 12000);
+  lookupStatus('loading', 'Looking up ' + code + ' on Open Food Facts…');
+  let result;
   try {
-    const r = await fetch(
-      'https://world.openfoodfacts.org/api/v2/product/' +
-        encodeURIComponent(code) +
-        '.json?fields=code,product_name,product_name_en,brands,nutriments',
-      { signal: AbortSignal.timeout(12000) },
-    );
-    if (token !== lookupToken) return;
-    if (!r.ok && r.status !== 404) throw Error('Lookup failed');
-    const result = await r.json();
-    if (token !== lookupToken) return;
-    const food = C.fromProduct(result, code);
-    if (food) {
-      foodForm(food, meal);
-      return;
-    }
-    msg.textContent =
-      'Product not found. You can enter its nutrition manually.';
-  } catch {
-    if (token === lookupToken)
-      msg.textContent =
-        'Could not reach Open Food Facts. Check internet access or enter food manually.';
+    result = await fetchProduct(code, controller.signal);
   } finally {
-    if (token === lookupToken) {
-      btn.disabled = false;
-      $('start-camera').disabled = false;
-      $('start-camera').textContent = 'Restart camera';
-    }
+    clearTimeout(timer);
   }
+  if (activeLookup !== controller) return;
+  activeLookup = null;
+  if (result.error) lookupStatus('error', result.error);
+  else foodForm(result.food, meal);
 }
 function toggleFav(e) {
   const existing = state.favorites.find(
     (f) =>
       f.name === e.name &&
+      C.baseUnit(f) === C.baseUnit(e) &&
       String(f.barcode || '') === String(e.barcode || '') &&
       C.KEYS.every((k) => Number(f[k]) === Number(e[k])),
   );
@@ -587,4 +587,4 @@ document.querySelector('.brand').addEventListener('click', (e) => {
 $('themes').onclick = appearance;
 render();
 if ('serviceWorker' in navigator)
-  navigator.serviceWorker.register('./sw.js?v=6').catch(() => {});
+  navigator.serviceWorker.register('./sw.js?v=7').catch(() => {});

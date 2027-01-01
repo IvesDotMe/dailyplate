@@ -116,7 +116,7 @@ function today() {
          .reverse()
          .map(
            (f) =>
-             `<button class="history-row" data-use="${esc(f.id)}"><span><strong>${esc(f.name)}</strong><small>${fmt(f.kcal)} kcal / 100 g</small></span><span class="add-small">${icon('add')}</span></button>`,
+             `<button class="history-row" data-use="${esc(f.id)}"><span><strong>${esc(f.name)}</strong><small>${fmt(f.kcal)} kcal / 100 ${C.baseUnit(f)}</small></span><span class="add-small">${icon('add')}</span></button>`,
          )
          .join('')}</div>`
      : `<div class="card hint">${icon('favorites', 28)}<p>Star foods you eat often to add them again in seconds.</p></div>`

@@ -24,6 +24,10 @@ Open **Scan barcode** and hold the phone far enough back for the bars to look sh
 
 The scanner requests continuous focus and camera zoom where available. It applies any remaining zoom to both the preview and the area it reads. Camera frames stay in the browser. Manual barcode entry still works without camera permission.
 
+After scanning or typing a barcode, Dailyplate checks saved foods first. During an online lookup, the scanner shows the code and a spinner. If Open Food Facts has no matching product, the connection fails or the lookup takes longer than 12 seconds, you can retry, scan again or enter the food manually.
+
+For products marked per 100 mL by Open Food Facts, Dailyplate stores volume and uses the listed serving size when available. You can switch between mL, metric teaspoons (5 mL), tablespoons (15 mL) and cups (250 mL). Renaming a scanned food keeps its barcode and nutrition values. Once logged, you can find it by that name in Add food.
+
 ## Macro goals
 
 Open **Settings → Macro goals → Set goal** to choose Keto (75% fat, 20% protein, 5% carbs) or enter a custom split that totals 100%. Goals start off. Tap the active goal in the journal to change it or turn it off.
