@@ -90,8 +90,8 @@ function foodRow(e) {
     '"><div class="food-name">' +
     esc(e.name) +
     '</div><div class="food-meta">' +
-    fmt(e.grams, 1) +
-    ' g · ' +
+    esc(portionText(e)) +
+    ' · ' +
     fmt(s.protein, 1) +
     ' g P · ' +
     fmt(s.carbs, 1) +
@@ -201,7 +201,8 @@ function settings() {
     heading('Settings', 'Manage your journal and data') +
     '<div class="settings-list">' +
     goalSettings() +
-    '<div class="card"><h2>Appearance</h2><button class="btn secondary" id="choose-theme">Choose theme</button></div><div class="card"><h2>Install Dailyplate</h2><p>On iPhone, open this site in Safari, tap Share, then Add to Home Screen. On Android, use your browser menu and choose Install app or Add to Home Screen.</p></div><div class="card"><h2>Data & backup</h2><p>This browser stores your entries, favourites and macro goal. Backups include all three. Export a backup before clearing browser data.</p><button class="btn secondary" data-export>Export backup</button><button class="btn secondary" data-import>Restore backup</button><input id="import-file" type="file" accept="application/json,.json" hidden></div><div class="card"><h2>Food database</h2><p>Barcode nutrition data comes from <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener">Open Food Facts</a>, a community-maintained database. Verify nutrition against the product label. Barcode lookups require internet access. Food diary entries stay on your device.</p><p class="small">Database licensed under ODbL. Product information may be incomplete.</p></div></div>'
+    unitSettings() +
+    '<div class="card"><h2>Appearance</h2><button class="btn secondary" id="choose-theme">Choose theme</button></div><div class="card"><h2>Install Dailyplate</h2><p>On iPhone, open this site in Safari, tap Share, then Add to Home Screen. On Android, use your browser menu and choose Install app or Add to Home Screen.</p></div><div class="card"><h2>Data & backup</h2><p>This browser stores your entries, favourites and macro goal. Backups include all three. Export a backup before clearing browser data.</p><button class="btn secondary" data-export>Export backup</button><button class="btn secondary" data-import>Restore backup</button><input id="import-file" type="file" accept="application/json,.json" hidden></div><div class="card"><h2>Food database</h2><p>Offline search includes your foods and estimates from <a href="https://fdc.nal.usda.gov/download-datasets/" target="_blank" rel="noopener">USDA FoodData Central</a>. Cup and spoon weights depend on the food and preparation. Use a scale for greater precision.</p><p>Barcode nutrition data comes from <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener">Open Food Facts</a>, a community-maintained database. Verify nutrition against the product label. Barcode lookups require internet access. Food diary entries stay on your device.</p><p class="small">Database licensed under ODbL. Product information may be incomplete.</p></div></div>'
   );
 }
 function render() {
@@ -210,6 +211,7 @@ function render() {
     (storageError
       ? '<p class="message error">Saved data could not be read. Check browser storage before adding entries.</p>'
       : '') + { today, history, favorites, settings }[view]();
+  if ($('default-unit')) bindUnits();
   if ($('edit-goal')) $('edit-goal').onclick = editGoal;
   if ($('choose-theme')) $('choose-theme').onclick = appearance;
   showPlate();
@@ -282,7 +284,6 @@ function modal(title, body) {
 function foodForm(initial = {}, meal = defaultMeal(), edit = false) {
   const e = {
       name: '',
-      grams: 100,
       kcal: '',
       protein: '',
       carbs: '',
@@ -292,26 +293,9 @@ function foodForm(initial = {}, meal = defaultMeal(), edit = false) {
     selected = e.meal || meal;
   modal(
     edit ? 'Edit food' : 'Add food',
-    '<form id="food-form"><label class="field">Food name<input name="name" required maxlength="180" value="' +
-      esc(e.name) +
-      '" placeholder="e.g. Greek yogurt"></label><div class="form-grid"><label class="field">Amount (g)<input name="grams" type="number" inputmode="decimal" required min="0.01" step="any" value="' +
-      esc(e.grams) +
-      '"></label><label class="field">Meal<select name="meal">' +
-      C.MEALS.map(
-        (m) =>
-          '<option ' +
-          (m === selected ? 'selected' : '') +
-          '>' +
-          m +
-          '</option>',
-      ).join('') +
-      '</select></label></div><h3>Nutrition per 100 g</h3><p class="form-note">' +
-      (e.source
-        ? 'From ' +
-          esc(e.source) +
-          '. Confirm against the label and fill in missing values.'
-        : 'Enter the values shown on the nutrition label per 100 g.') +
-      '</p><div class="form-grid">' +
+    '<form id="food-form">' +
+      foodFields(e, selected) +
+      '<div class="form-grid">' +
       [
         ['kcal', 'Calories (kcal)'],
         ['protein', 'Protein (g)'],
@@ -333,7 +317,9 @@ function foodForm(initial = {}, meal = defaultMeal(), edit = false) {
       (isFav(e) ? 'checked' : '') +
       '> Save to favourites</label>' +
       (e.barcode
-        ? '<p class="form-note">Barcode: ' + esc(e.barcode) + '</p>'
+        ? '<p class="form-note" id="food-barcode">Barcode: ' +
+          esc(e.barcode) +
+          '</p>'
         : '') +
       '<div class="modal-actions">' +
       (edit
@@ -344,12 +330,51 @@ function foodForm(initial = {}, meal = defaultMeal(), edit = false) {
       '</button></div></form>',
   );
   const form = $('food-form');
+  const manual = 'Enter values per 100 g from the nutrition label.';
+  $('food-source').textContent = e.source
+    ? e.source + ' · Editable values'
+    : manual;
+  let portion = bindPortions(form, e, edit, preview);
+  bindSearch(form, (food) => {
+    // Use only food data. Keep the selected meal and the edited entry's identity.
+    const { id, date, meal: oldMeal, ...picked } = food;
+    if (edit) Object.assign(picked, { id: e.id, date: e.date });
+    foodForm(picked, form.elements.meal.value, edit);
+    if (matchMedia('(pointer: fine)').matches) {
+      $('food-form').elements.amount.focus({ preventScroll: true });
+      $('food-form').elements.amount.select();
+    }
+  });
+  if (e.source && !edit)
+    form.elements.name.addEventListener(
+      'input',
+      () => {
+        for (const k of C.KEYS) form.elements[k].value = '';
+        for (const k of [
+          'source',
+          'barcode',
+          'fdcId',
+          'portions',
+          'grams',
+          'unit',
+          'amount',
+        ])
+          delete e[k];
+        $('food-source').textContent = manual;
+        $('food-barcode')?.remove();
+        form.elements.favorite.checked = false;
+        form.elements.unit.replaceChildren();
+        portion = bindPortions(form, e, false, preview);
+      },
+      { once: true },
+    );
+  $('modal').scrollTop = 0;
   function values() {
     const f = new FormData(form);
     return {
       ...e,
       name: String(f.get('name')).trim(),
-      grams: String(f.get('grams')),
+      ...portion.values(),
       meal: f.get('meal'),
       ...Object.fromEntries(C.KEYS.map((k) => [k, String(f.get(k))])),
     };
@@ -358,6 +383,7 @@ function foodForm(initial = {}, meal = defaultMeal(), edit = false) {
     ? dayEntries().filter((item) => !edit || item.id !== e.id)
     : [];
   function preview() {
+    portion.describe();
     const v = values();
     $('preview').textContent = C.isValidEntry({ ...v, name: v.name || 'Food' })
       ? (() => {
@@ -370,7 +396,7 @@ function foodForm(initial = {}, meal = defaultMeal(), edit = false) {
             fmt(x.carbs, 1) +
             ' g C · ' +
             fmt(x.fat, 1) +
-            ' g F for this amount' +
+            ' g F' +
             (state.goal ? goalPreview([...otherFoods, v]) : '')
           );
         })()
@@ -669,4 +695,4 @@ document.querySelector('.brand').addEventListener('click', (e) => {
 $('themes').onclick = appearance;
 render();
 if ('serviceWorker' in navigator)
-  navigator.serviceWorker.register('./sw.js?v=3').catch(() => {});
+  navigator.serviceWorker.register('./sw.js?v=4').catch(() => {});

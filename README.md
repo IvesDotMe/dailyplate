@@ -6,6 +6,18 @@ Dailyplate is an installable food journal. Entries and favourites stay in the br
 
 To move your journal to another browser or site, choose **Settings → Export backup** on the original site. Then choose **Settings → Restore backup** on the new site. Keep the backup file private.
 
+## Search and portion units
+
+In **Add food**, type at least two characters and select a result to fill in the nutrition fields. Search runs in your browser and includes favourites, previously logged foods and the offline USDA catalogue. You can still enter your own food or scan a barcode.
+
+**Settings → Portion units** saves the default for this browser. Grams are the starting default. Household measures use the selected food's serving weights and fall back to grams. The picker also supports ounces. Choose the preparation that matches your food, such as cubed or puréed avocado. When no weight is known, enter the grams for one measure from a label or scale. The journal stores the portion and uses grams for calculations.
+
+The catalogue uses [USDA FoodData Central](https://fdc.nal.usda.gov/download-datasets/), SR Legacy (April 2018) and FNDDS 2021–2023 (October 2024). Values are per 100 g. Household measures are estimates. Spoon conversions use 16 tablespoons or 48 teaspoons per US cup where a more specific weight is unavailable.
+
+To regenerate `dist/foods.json`, download the [SR Legacy CSV archive](https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_sr_legacy_food_csv_2018-04.zip) and [FNDDS JSON archive](https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_survey_food_json_2024-10-31.zip), then pass both ZIP paths to the generator.
+
+    python3 tools/foods.py /path/to/sr.zip /path/to/survey.zip
+
 ## Macro goals
 
 Open **Settings → Macro goals → Set goal** to choose Keto (75% fat, 20% protein, 5% carbs) or enter a custom split that totals 100%. Goals start off. Tap the active goal in the journal to change it or turn it off.

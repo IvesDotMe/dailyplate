@@ -1,14 +1,17 @@
-const CACHE = 'dailyplate-shell-v3';
+const CACHE = 'dailyplate-shell-v4';
 const FILES = [
   './',
   './index.html',
-  './style.css?v=3',
+  './style.css?v=4',
   './appearance.js',
   './icons.js',
-  './core.js?v=3',
+  './core.js?v=4',
   './barcode.js',
-  './app.js?v=3',
-  './journal.js?v=3',
+  './foods.js',
+  './food-fields.js',
+  './foods.json',
+  './app.js?v=4',
+  './journal.js?v=4',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',

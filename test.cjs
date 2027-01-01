@@ -202,3 +202,56 @@ for (const goal of [
 console.log(
   'Passed: energy shares, goal priority, backup validation and empty days.',
 );
+
+const Foods = require('./dist/foods.js');
+const foods = require('./dist/foods.json');
+const index = Foods.index(foods);
+for (const [name, kcal, protein, carbs, fat, portions] of foods) {
+  assert(C.isValidEntry({ name, kcal, protein, carbs, fat, grams: 100 }), name);
+  for (const [label, g] of portions)
+    assert(label && Number.isFinite(g) && g > 0, name);
+}
+const matches = Foods.search(index, [], 'avocado');
+assert(matches.length > 1);
+const avocado = matches[0].food;
+assert.equal(avocado.name, 'Avocado, raw');
+assert.equal(Foods.search(index, [], 'avocados')[0].food.fdcId, avocado.fdcId);
+assert.equal(Foods.search(index, [], 'egg')[0].food.name, 'Egg, whole, raw');
+assert.equal(
+  Foods.search(index, [], 'greek yogurt')[0].food.name,
+  'Yogurt, Greek, plain, lowfat',
+);
+assert.equal(
+  Foods.search(index, [avocado], 'avoc').filter(
+    (x) => x.food.name === avocado.name,
+  ).length,
+  1,
+);
+assert.equal(Foods.search(index, [avocado], 'avoc')[0].personal, true);
+assert.deepEqual(Foods.search(index, [], 'xyzdoesnotexist'), []);
+const units = Foods.units(avocado);
+assert.equal(Foods.defaultUnit(units, 'g'), 'g');
+assert.equal(Foods.defaultUnit(units, 'household'), 'cup, cubes');
+assert.equal(Foods.defaultUnit(Foods.units({}), 'household'), 'g');
+assert.equal(units.get('cup, pureed'), 230);
+assert.equal(units.get('cup, sliced'), 146);
+assert.equal(units.get('tbsp, cubes') * 16, 150);
+assert.equal(units.get('tsp, cubes') * 48, 150);
+assert.equal(units.get('oz'), 28.349523125);
+assert.equal(Foods.units({}).get('cup'), null);
+assert.equal(
+  Foods.units({
+    portions: [
+      ['cup', 180],
+      ['tbsp', 12],
+    ],
+  }).get('tbsp'),
+  12,
+);
+const half = { ...avocado, grams: units.get('cup, cubes') * 0.5 };
+assert.equal(half.grams, 75);
+assert.equal(C.scaled(half).kcal, 120);
+assert(shell.has(new URL('foods.json', base).href));
+console.log(
+  'Passed: catalogue, ranking, personal suggestions, household units and nutrition scaling.',
+);

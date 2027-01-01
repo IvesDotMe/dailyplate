@@ -1312,3 +1312,111 @@ select,
     font-size: 18px;
   }
 }
+
+/* Search and serving controls */
+.food-search {
+  position: relative;
+}
+#unit-weight[hidden] {
+  display: none;
+}
+#food-options {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 2;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 14px 30px #07190f29;
+  max-height: min(34dvh, 290px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#food-options [role='option'] {
+  cursor: pointer;
+  padding: 10px 14px;
+  overflow-wrap: anywhere;
+}
+#food-options [role='option'] + [role='option'] {
+  border-top: 1px solid var(--line);
+}
+#food-options [aria-selected='true'],
+#food-options [role='option']:hover {
+  background: var(--wash);
+}
+#food-options strong {
+  font-size: 14px;
+  font-weight: 570;
+  display: block;
+}
+#food-options small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.portion-fields {
+  display: grid;
+  grid-template-columns: 0.72fr 1.38fr 1.1fr;
+  gap: 9px;
+}
+.portion-fields .field {
+  min-width: 0;
+  margin-bottom: 9px;
+}
+.portion-fields input,
+.portion-fields select {
+  padding: 9px;
+  height: 45px;
+}
+#fractions:not([hidden]) {
+  display: flex;
+  gap: 6px;
+}
+#fractions button {
+  flex: 1;
+  border-radius: 10px;
+  background: var(--wash);
+  color: var(--accent);
+  min-height: 36px;
+  font-size: 16px;
+}
+#equivalent {
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+#equivalent:empty {
+  margin: 0 0 8px;
+}
+@media (max-width: 480px) {
+  .portion-fields {
+    grid-template-columns: 0.76fr 1.14fr;
+  }
+  .portion-fields .field:nth-child(2) {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  .portion-fields .field:nth-child(3) {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .food-search .field {
+    margin-bottom: 10px;
+  }
+  #food-form .form-grid .field {
+    margin-bottom: 8px;
+  }
+}
+#food-form .modal-actions {
+  position: sticky;
+  bottom: -26px;
+  margin-top: 4px;
+  padding: 10px 0 14px;
+  margin-bottom: -14px;
+  background: var(--card);
+}
+#food-form input { scroll-margin-bottom: 80px; }
+@media (max-width: 600px) {
+  #food-form .modal-actions { bottom: -18px; }
+  #food-form .field input, #food-form select { padding-block: 8px; }
+}
