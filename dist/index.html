@@ -1,9 +1,72 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#f7f9f6"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="description" content="A simple private food journal."><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-192.png"><link rel="stylesheet" href="style.css"><title>Dailyplate — Food journal</title></head>
-<body>
-<header class="top"><div class="top-inner"><a class="brand" href="#today" aria-label="Dailyplate home"><span class="brand-icon"><span></span></span>dailyplate<span class="brand-dot">.</span></a><span class="local-status"><i></i> Stored on this device</span><button class="icon-btn" id="settings-top" aria-label="Settings" data-view="settings">⚙</button></div></header>
-<div class="layout"><aside class="sidebar"><nav aria-label="Main navigation" id="desktop-nav"></nav><div class="side-note"><span class="lock-icon">◉</span><p>Your journal stays yours.<br>No ads. No account in the app.</p></div></aside>
-<main id="main" tabindex="-1"></main></div>
-<nav class="mobile-nav" id="mobile-nav" aria-label="Main navigation"></nav>
-<dialog id="modal"><div id="modal-content"></div></dialog><div id="toast" role="status" aria-live="polite"></div>
-<script src="core.js"></script><script src="barcode.js"></script><script src="app.js"></script></body></html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#f9f8f2" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="description"
+      content="Your private food journal. Scan barcodes, log meals and follow your daily nutrition."
+    />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icon-192.png" />
+    <link rel="icon" href="egg.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="vendor/geist.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="vendor/fraunces.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="style.css?v=2" />
+    <title>Dailyplate — Food journal</title>
+    <script src="appearance.js"></script>
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap top-inner">
+        <a class="brand" href="#today" aria-label="Dailyplate home"
+          ><img src="egg.svg" height="43" width="46" alt="" />dailyplate</a
+        >
+        <nav aria-label="Main navigation" id="desktop-nav"></nav>
+        <div class="tools">
+          <button
+            class="icon-btn"
+            id="themes"
+            aria-label="Appearance"
+            title="Appearance"
+          ></button
+          ><button
+            class="icon-btn"
+            aria-label="Settings"
+            title="Settings"
+            data-view="settings"
+            id="settings-top"
+          ></button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap" id="main" tabindex="-1"></main>
+    <nav id="mobile-nav" aria-label="Main navigation"></nav>
+    <dialog id="modal" aria-labelledby="dialog-title">
+      <div id="modal-content"></div>
+    </dialog>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <script src="core.js"></script>
+    <script src="barcode.js"></script>
+    <script src="icons.js"></script>
+    <script src="journal.js"></script>
+    <script src="app.js?v=2"></script>
+  </body>
+</html>
