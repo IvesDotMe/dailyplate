@@ -1,6 +1,6 @@
 # Dailyplate
 
-[Open Dailyplate](https://ivesdotme.github.io/dailyplate/)
+[Open Dailyplate](https://ives.me/dailyplate/)
 
 Dailyplate is an installable food journal. Entries and favourites stay in the browser where you saved them. Barcode lookups send the product code to Open Food Facts.
 
