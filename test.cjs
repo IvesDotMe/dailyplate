@@ -161,7 +161,8 @@ for (const [, asset] of page.matchAll(/(?:href|src)="([^"#]+)"/g)) {
 }
 for (const asset of [
   'breakfast.webp',
-  ...C.MEALS.map((m) => m.toLowerCase() + '.svg'),
+  'keto.webp',
+  ...C.MEALS.map((m) => m.toLowerCase() + '.svg?v=5'),
 ]) {
   assert(shell.has(new URL(asset, base).href), asset);
 }

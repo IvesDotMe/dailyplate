@@ -695,4 +695,4 @@ document.querySelector('.brand').addEventListener('click', (e) => {
 $('themes').onclick = appearance;
 render();
 if ('serviceWorker' in navigator)
-  navigator.serviceWorker.register('./sw.js?v=4').catch(() => {});
+  navigator.serviceWorker.register('./sw.js?v=5').catch(() => {});

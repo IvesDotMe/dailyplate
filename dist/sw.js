@@ -1,30 +1,31 @@
-const CACHE = 'dailyplate-shell-v4';
+const CACHE = 'dailyplate-shell-v5';
 const FILES = [
   './',
   './index.html',
-  './style.css?v=4',
+  './style.css?v=5',
   './appearance.js',
   './icons.js',
-  './core.js?v=4',
+  './core.js?v=5',
   './barcode.js',
   './foods.js',
   './food-fields.js',
   './foods.json',
-  './app.js?v=4',
-  './journal.js?v=4',
+  './app.js?v=5',
+  './journal.js?v=5',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
   './egg.svg',
   './breakfast.webp',
-  './breakfast.svg',
-  './lunch.svg',
-  './dinner.svg',
-  './snacks.svg',
+  './keto.webp',
+  './breakfast.svg?v=5',
+  './lunch.svg?v=5',
+  './dinner.svg?v=5',
+  './snacks.svg?v=5',
   './vendor/geist.woff2',
   './vendor/fraunces.woff2',
 ];
-const optional = ['./plate.js', './vendor/three.module.min.js'];
+const optional = ['./plate.js?v=5', './vendor/three.module.min.js'];
 const urls = (paths) =>
   new Set(paths.map((path) => new URL(path, self.location.href).href));
 const shell = urls(FILES),

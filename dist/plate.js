@@ -136,8 +136,9 @@ function createPlate() {
     const m = new T.Mesh(new T.PlaneGeometry(w, h), shade);
     m.position.set(x, y, z);
     dish.add(m);
+    return m;
   }
-  contact(-0.55, 0, 0.038, 3.4, 3.8);
+  const eggShadow = contact(-0.55, 0, 0.038, 3.4, 3.8);
   contact(1, 0.46, 0.043, 2.1, 3);
   contact(0.71, -1.15, 0.06, 2.1, 1.4);
   function raised(parent, path, color, z, depth, bevel) {
@@ -374,6 +375,13 @@ function createPlate() {
       tx = ty = rx = ry = 0;
       start = button.hasAttribute('data-toss') ? performance.now() : null;
       observer.observe(button);
+      // The same WebGL context serves both layouts, including goal changes.
+      const keto = button.dataset.keto === 'true';
+      bread.visible = !keto;
+      egg.scale.setScalar(keto ? 1.24 : 1);
+      eggShadow.scale.setScalar(keto ? 0.86 : 1);
+      const eggItem = items.find(item => item.g === egg);
+      eggItem.base.set(-0.72, keto ? 0.13 : 0.06, keto ? 0.1 : 0.55);
       host = button;
       host.append(canvas);
       resize.observe(host);

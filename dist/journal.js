@@ -72,6 +72,7 @@ function today() {
           ? 'Tomorrow'
           : pretty(day, { weekday: 'long' });
   const date = pretty(day, { month: 'short', day: 'numeric', year: 'numeric' });
+  const keto = goalName(state.goal) === 'Keto';
   const weekStart = C.shiftDate(day, -6);
   return `<div class="journal">
  <div class="date-head"><h1>${label}</h1>
@@ -86,8 +87,8 @@ function today() {
  <div class="energy ${t.kcal >= 999.5 ? 'long' : ''}"><strong>${fmt(t.kcal)}</strong> kcal</div>
  ${macroSummary(t)}</div>
  <div class="orbits"></div>
- <button id="plate" aria-label="Toss the 3D breakfast" title="Toss the breakfast" disabled>
- <img src="breakfast.webp" alt="" draggable="false">
+ <button id="plate" data-keto="${keto}" aria-label="Toss the 3D breakfast" title="Toss the breakfast" disabled>
+ <img src="${keto ? 'keto.webp' : 'breakfast.webp'}" alt="" draggable="false">
  </button>
  <svg class="sparks" width="400" height="240" viewBox="0 0 400 240" fill="none" aria-hidden="true">
  <path fill="#ffda78" d="M38 38q1 16 12 17-11 1-12 16-1-15-12-16 11-1 12-17M365 160q1 14 11 15-10 1-11 15-1-14-11-15 10-1 11-15"/>
@@ -99,7 +100,7 @@ function today() {
  ${C.MEALS.map((m, i) => {
    const foods = entries.filter((e) => e.meal === m);
    return `<article class="card meal-card"><div class="meal-head">
- <img src="${m.toLowerCase()}.svg" width="56" height="56" alt="">
+ <img src="${m.toLowerCase()}.svg?v=5" width="56" height="56" alt="">
  <div class="meal-title"><h3>${m}</h3><p>${foods.length ? foods.length + (foods.length === 1 ? ' food' : ' foods') : 'Nothing logged'}</p></div>
  <div class="meal-kcal"><b>${fmt(C.totals(foods).kcal)}</b> kcal</div>
  <button class="add-small" data-add="${m}" aria-label="Add food to ${m}">${icon('add')}</button>
@@ -129,7 +130,7 @@ function showPlate() {
   if (!host || reduced.matches || navigator.connection?.saveData) return;
   function load() {
     if (!host.isConnected || reduced.matches) return;
-    plateModule ??= import('./plate.js').catch(() => null);
+    plateModule ??= import('./plate.js?v=5').catch(() => null);
     plateModule.then((m) => {
       if (m && host.isConnected && !reduced.matches) m.mount(host);
     });

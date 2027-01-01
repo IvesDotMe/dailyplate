@@ -1,16 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-<defs>
-<linearGradient id="roll" x1="0" y1="0" x2="0.4" y2="1"><stop stop-color="#ffbb40"/><stop offset=".52" stop-color="#f78a19"/><stop offset="1" stop-color="#b3460f"/></linearGradient>
-<linearGradient id="crust" x1="0" y1="0" x2="0.4" y2="1"><stop stop-color="#f7a32a"/><stop offset=".52" stop-color="#cd5916"/><stop offset="1" stop-color="#973108"/></linearGradient>
-<linearGradient id="leaf" x1="0" y1="0" x2="0.4" y2="1"><stop stop-color="#96d236"/><stop offset=".52" stop-color="#65ac28"/><stop offset="1" stop-color="#277637"/></linearGradient>
-</defs>
-<g transform="rotate(-10 32 32)">
- <path d="M4 36h55v8q0 3-4 4l-33 7q-5 1-7-2L5 43Z" fill="url(#roll)"/>
- <path d="m5 34 53-5-1 12-36 9-15-9Z" fill="#a83c17"/>
- <path d="M5 31h54v7l-37 9L5 38Z" fill="#ff5936"/>
- <path d="M4 26h55v7q3 9-9 6-5 7-12 3-10 9-16 2-7 4-9-3-10 0-9-7Z" fill="url(#leaf)"/>
- <path fill="#ffbb13" d="M5 26h53L47 43l-9-8-18 5Z"/>
- <path fill="url(#crust)" d="M4 19 58 18l2 10q0 3-5 4L21 38q-4 0-6-2L4 24Z"/>
- <path fill="#ffda87" d="M7 16 43 8q5-1 9 3l8 9q2 4-4 5l-36 7q-3 0-6-3l-9-9q-2-3 2-4"/>
- <path d="m14 19 8 8m4-11 8 8m4-11 8 8" stroke="#db8235" stroke-width="3" stroke-linecap="round"/></g>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#73c9ed"/><stop offset="1" stop-color="#d2f4f7"/></linearGradient>
+    <radialGradient id="sun" cx=".35" cy=".24" r=".8"><stop stop-color="#ffef81"/><stop offset=".6" stop-color="#ffcb32"/><stop offset="1" stop-color="#ff9721"/></radialGradient>
+  </defs>
+  <circle cx="32" cy="32" r="28" fill="url(#sky)"/>
+  <path d="M32 10v5m0 34v5M10 32h5m34 0h5M16.5 16.5l3.5 3.5m24 24 3.5 3.5m0-31L44 20M20 44l-3.5 3.5" stroke="#fffae2" stroke-width="3.5" stroke-linecap="round"/>
+  <circle cx="32" cy="32" r="13" fill="url(#sun)"/>
+  <path d="M24 29q1-4 6-5" fill="none" stroke="#fff7c2" stroke-width="2.5" stroke-linecap="round"/>
 </svg>
