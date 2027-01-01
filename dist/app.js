@@ -7,8 +7,6 @@ let state = { entries: [], favorites: [] },
   storageError = false,
   view = 'today',
   day = C.dateKey(),
-  stream = null,
-  scanToken = 0,
   lookupToken = 0,
   toastTimer,
   filter = '';
@@ -240,13 +238,6 @@ function defaultMeal() {
   const h = new Date().getHours();
   return h < 11 ? 'Breakfast' : h < 15 ? 'Lunch' : h < 21 ? 'Dinner' : 'Snacks';
 }
-function stopCamera() {
-  scanToken++;
-  if (stream) {
-    stream.getTracks().forEach((t) => t.stop());
-    stream = null;
-  }
-}
 function cancelLookup() {
   lookupToken++;
 }
@@ -444,105 +435,6 @@ function foodForm(initial = {}, meal = defaultMeal(), edit = false) {
       }
     };
 }
-function scanDialog(meal = defaultMeal(), autostart = true) {
-  modal(
-    'Scan barcode',
-    '<div class="scanner-box"><video id="video" playsinline muted autoplay></video><div class="scan-guide"></div><div id="scanner-placeholder" class="scanner-placeholder">Use your camera to scan a food barcode.</div></div><button class="btn secondary" id="start-camera" style="width:100%;margin:12px 0">Start camera</button><p class="message" id="scan-message" role="status">Position the barcode horizontally in good light.</p><form id="barcode-form"><div class="scan-input"><label class="field">Barcode number<input name="barcode" inputmode="numeric" pattern="[0-9]{8,14}" required placeholder="Enter barcode"></label><button class="btn" type="submit">Look up</button></div></form><p class="form-note">If a product is missing, you can enter it manually.</p><button class="btn secondary" style="width:100%" id="scan-manual">Enter food manually</button>',
-  );
-  $('start-camera').onclick = () => startCamera(meal);
-  $('scan-manual').onclick = () =>
-    foodForm({ barcode: $('barcode-form').elements.barcode.value }, meal);
-  $('barcode-form').onsubmit = (e) => {
-    e.preventDefault();
-    lookup($('barcode-form').elements.barcode.value, meal);
-  };
-  if (autostart) startCamera(meal);
-}
-async function startCamera(meal) {
-  stopCamera();
-  const token = scanToken;
-  const msg = $('scan-message'),
-    btn = $('start-camera'),
-    video = $('video');
-  if (!navigator.mediaDevices?.getUserMedia) {
-    msg.textContent =
-      'Camera access is unavailable. Open the app over HTTPS or enter the barcode below.';
-    return;
-  }
-  btn.disabled = true;
-  msg.textContent = 'Requesting camera access…';
-  let camera;
-  try {
-    camera = await navigator.mediaDevices.getUserMedia({
-      video: {
-        facingMode: { ideal: 'environment' },
-        width: { ideal: 1280 },
-        height: { ideal: 720 },
-      },
-      audio: false,
-    });
-    if (token !== scanToken) {
-      camera.getTracks().forEach((t) => t.stop());
-      return;
-    }
-    stream = camera;
-    video.srcObject = stream;
-    await video.play();
-    if (token !== scanToken) return;
-    $('scanner-placeholder').classList.add('hidden');
-    btn.textContent = 'Camera active';
-    msg.textContent = 'Align the barcode within the frame.';
-    let detector = null;
-    if ('BarcodeDetector' in window) {
-      try {
-        const supported = await BarcodeDetector.getSupportedFormats();
-        const formats = ['ean_13', 'ean_8', 'upc_a', 'upc_e'].filter((f) =>
-          supported.includes(f),
-        );
-        if (formats.length) detector = new BarcodeDetector({ formats });
-      } catch {}
-    }
-    const canvas = document.createElement('canvas');
-    let last = '',
-      matches = 0;
-    async function tick() {
-      if (token !== scanToken) return;
-      let code = null;
-      if (detector) {
-        try {
-          const results = await detector.detect(video);
-          code = results.find((x) => /^\d{8,14}$/.test(x.rawValue))?.rawValue;
-        } catch {
-          detector = null;
-        }
-      }
-      if (!code) {
-        try {
-          code = BarcodeFallback.scanFrame(video, canvas);
-        } catch {}
-      }
-      if (token !== scanToken) return;
-      if (code && code === last) matches++;
-      else {
-        last = code;
-        matches = 1;
-      }
-      if (code && matches >= 2) {
-        $('barcode-form').elements.barcode.value = code;
-        lookup(code, meal);
-        return;
-      }
-      setTimeout(tick, 180);
-    }
-    tick();
-  } catch (err) {
-    if (token !== scanToken) return;
-    stopCamera();
-    btn.disabled = false;
-    msg.textContent =
-      'Camera could not start. Check camera permissions, or type the barcode below.';
-  }
-}
 async function lookup(code, meal) {
   code = String(code).trim();
   if (!/^\d{8}$|^\d{12,14}$/.test(code)) {
@@ -695,4 +587,4 @@ document.querySelector('.brand').addEventListener('click', (e) => {
 $('themes').onclick = appearance;
 render();
 if ('serviceWorker' in navigator)
-  navigator.serviceWorker.register('./sw.js?v=5').catch(() => {});
+  navigator.serviceWorker.register('./sw.js?v=6').catch(() => {});

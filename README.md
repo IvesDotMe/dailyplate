@@ -18,6 +18,12 @@ To regenerate `dist/foods.json`, download the [SR Legacy CSV archive](https://fd
 
     python3 tools/foods.py /path/to/sr.zip /path/to/survey.zip
 
+## Barcode scanning
+
+Open **Scan barcode** and hold the phone far enough back for the bars to look sharp. Keep both ends of the barcode inside the frame. Pinch the preview or use the zoom slider to adjust between 1× and 3×. Phones start at 2×, and the scanner remembers the last zoom while the app is open. If the phone lists several cameras, try the main rear camera.
+
+The scanner requests continuous focus and camera zoom where available. It applies any remaining zoom to both the preview and the area it reads. Camera frames stay in the browser. Manual barcode entry still works without camera permission.
+
 ## Macro goals
 
 Open **Settings → Macro goals → Set goal** to choose Keto (75% fat, 20% protein, 5% carbs) or enter a custom split that totals 100%. Goals start off. Tap the active goal in the journal to change it or turn it off.

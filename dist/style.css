@@ -1415,8 +1415,67 @@ select,
   margin-bottom: -14px;
   background: var(--card);
 }
-#food-form input { scroll-margin-bottom: 80px; }
+#food-form input {
+  scroll-margin-bottom: 80px;
+}
 @media (max-width: 600px) {
-  #food-form .modal-actions { bottom: -18px; }
-  #food-form .field input, #food-form select { padding-block: 8px; }
+  #food-form .modal-actions {
+    bottom: -18px;
+  }
+  #food-form .field input,
+  #food-form select {
+    padding-block: 8px;
+  }
+}
+
+.scanner-box {
+  touch-action: pan-y;
+}
+#zoom-controls:not([hidden]) {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 12px;
+}
+#zoom-controls button {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--wash);
+  color: var(--accent);
+  font-size: 22px;
+}
+#zoom-controls button:disabled {
+  opacity: 0.5;
+}
+#zoom {
+  min-width: 0;
+  flex: 1;
+  margin: 0;
+  height: 40px;
+  accent-color: var(--accent);
+}
+#zoom-label {
+  width: 3.2em;
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+#camera-select {
+  margin-top: 10px;
+}
+#camera-select[hidden],
+#start-camera[hidden] {
+  display: none;
+}
+#start-camera,
+#scan-manual {
+  width: 100%;
+  margin-top: 12px;
+}
+#scan-message {
+  min-height: 2.9em;
+}
+.scan-input .field {
+  min-width: 0;
 }

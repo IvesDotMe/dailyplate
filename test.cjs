@@ -131,6 +131,29 @@ for (const [code, bits, result] of [
 }
 assert.equal(B.decodeBits(ean13('4006381333932')), null);
 assert.equal(B.decodeLine(Array(300).fill(128)), null);
+// The guide stays centred in a 4:3 preview for portrait and landscape video.
+for (const [vw, vh] of [
+  [1080, 1920],
+  [1920, 1080],
+]) {
+  const full = B.frameRegion(vw, vh, 320, 240, 1);
+  const crop = B.frameRegion(vw, vh, 320, 240, 2);
+  assert.equal(crop.width, full.width / 2);
+  assert.equal(crop.height, full.height / 2);
+  assert.equal(crop.x + crop.width / 2, vw / 2);
+  assert.equal(crop.y + crop.height / 2, vh / 2);
+  assert.equal(crop.width, vw < vh ? 540 : 720);
+}
+// Simulate slightly soft edges and a shadow across a tilted package.
+const bars = line(ean13('4006381333931'), 4);
+const shaded = Uint8Array.from(bars, (pixel, i) => {
+  const soft =
+    ((bars[i - 1] ?? pixel) + pixel * 2 + (bars[i + 1] ?? pixel)) / 4;
+  return soft * (1 - (0.7 * i) / bars.length);
+});
+assert.equal(B.decodeLine(shaded), '4006381333931');
+assert.equal(B.decodeLine(shaded.reverse()), '4006381333931');
+assert.equal(B.decodeLine(line(ean13('4006381333932'), 4)), null);
 console.log(
   'Passed: portions, totals, date navigation, data validation/serialization, entry updates, product response mapping, missing nutrition, EAN-13/EAN-8/UPC-A decoding and checksum rejection.',
 );
