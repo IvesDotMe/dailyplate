@@ -1,0 +1,22 @@
+const assert=require('node:assert/strict');const C=require('./dist/core.js');global.Core=C;const B=require('./dist/barcode.js');
+const e={id:'1',name:'Test food',date:'2027-01-01',meal:'Lunch',grams:150,kcal:100,protein:10,carbs:20,fat:5};
+assert.deepEqual(C.scaled(e),{kcal:150,protein:15,carbs:30,fat:7.5});
+assert.deepEqual(C.totals([e,{...e,grams:50}]),{kcal:200,protein:20,carbs:40,fat:10});
+assert.equal(C.shiftDate('2027-01-01',-1),'2026-12-31');
+assert.equal(C.shiftDate('2028-02-28',1),'2028-02-29');
+assert(C.validState(JSON.parse(JSON.stringify({entries:[e],favorites:[e]}))));
+assert(!C.validState({entries:[{...e,kcal:''}],favorites:[]}));
+assert.equal(C.put([e],{...e,grams:25}).length,1);assert.equal(C.put([e],{...e,id:'2'}).length,2);
+assert.equal(C.fromProduct({status:0},'123'),null);
+assert.deepEqual(C.fromProduct({status:1,product:{product_name:'Example',brands:'Brand',nutriments:{'energy-kcal_100g':100,proteins_100g:0,carbohydrates_100g:8}}},'0123456789012'),{name:'Example · Brand',barcode:'0123456789012',grams:100,kcal:100,protein:0,carbs:8,fat:'',source:'Open Food Facts'});
+const L=['0001101','0011001','0010011','0111101','0100011','0110001','0101111','0111011','0110111','0001011'];
+const G=L.map(x=>x.split('').reverse().map(v=>v==='1'?'0':'1').join(''));
+const R=L.map(x=>x.split('').map(v=>v==='1'?'0':'1').join(''));
+const P=['LLLLLL','LLGLGG','LLGGLG','LLGGGL','LGLLGG','LGGLLG','LGGGLL','LGLGLG','LGLGGL','LGGLGL'];
+function ean13(code){return '101'+Array.from(code.slice(1,7),(x,i)=>(P[Number(code[0])][i]==='L'?L:G)[Number(x)]).join('')+'01010'+Array.from(code.slice(7),x=>R[Number(x)]).join('')+'101'}
+function ean8(code){return '101'+Array.from(code.slice(0,4),x=>L[Number(x)]).join('')+'01010'+Array.from(code.slice(4),x=>R[Number(x)]).join('')+'101'}
+function line(bits,scale){return ('0000000000'+bits+'0000000000').split('').flatMap(x=>Array(scale).fill(x==='1'?20:230))}
+for(const [code,bits,result] of [['4006381333931',ean13('4006381333931'),'4006381333931'],['0036000291452',ean13('0036000291452'),'036000291452'],['96385074',ean8('96385074'),'96385074']]){
+assert(C.validBarcode(code));assert.equal(B.decodeBits(bits),result);assert.equal(B.decodeBits(bits.split('').reverse().join('')),result);for(const n of [2,3,5])assert.equal(B.decodeLine(line(bits,n)),result)}
+assert.equal(B.decodeBits(ean13('4006381333932')),null);assert.equal(B.decodeLine(Array(300).fill(128)),null);
+console.log('Passed: portions, totals, date navigation, data validation/serialization, entry updates, product response mapping, missing nutrition, EAN-13/EAN-8/UPC-A decoding and checksum rejection.');
