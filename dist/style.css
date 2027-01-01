@@ -364,11 +364,11 @@ main.wrap {
   font-size: 16px;
   color: #ffffffbf;
 }
-.macros div {
+.macros > div {
   line-height: 1.2;
   min-width: 70px;
 }
-.macros div + div {
+.macros > div + div {
   border-left: 1px solid #ffffff38;
   padding-left: clamp(18px, 3vw, 43px);
 }
@@ -378,16 +378,19 @@ main.wrap {
   color: #ffffffe0;
   margin-bottom: 6px;
 }
-.macros i {
+.macros i,
+#goal-fields i {
   width: 10px;
   height: 10px;
   border-radius: 50%;
   background: #ffa987;
 }
-.macros .carbs {
+.macros .carbs,
+#goal-fields .carbs {
   background: #ffda6d;
 }
-.macros .fat {
+.macros .fat,
+#goal-fields .fat {
   background: #9edbbf;
 }
 .macros b {
@@ -946,11 +949,11 @@ select,
     justify-content: space-between;
     max-width: 320px;
   }
-  .macros div {
+  .macros > div {
     min-width: 0;
     flex: 1;
   }
-  .macros div + div {
+  .macros > div + div {
     padding-left: 6%;
   }
   .macros b {
@@ -1035,10 +1038,10 @@ select,
     padding-top: 14px;
     border-top: 1px solid #ffffff35;
   }
-  .macros div + div {
+  .macros > div + div {
     padding-left: 5%;
   }
-  .macros div:first-child {
+  .macros > div:first-child {
     flex: 0.9;
   }
   h1 {
@@ -1153,5 +1156,159 @@ select,
   }
   .date-head:has([data-today]) .date-controls label svg {
     display: none;
+  }
+}
+
+/* Daily macro goals */
+#goal-fields {
+  border: 0;
+  margin: 18px 0 0;
+  padding: 0;
+  min-width: 0;
+}
+#goal-fields legend {
+  font-weight: 600;
+  padding: 0;
+  margin-bottom: 12px;
+}
+.goal-inputs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.goal-inputs i {
+  display: inline-block;
+  margin-right: 6px;
+}
+.goal-inputs input:read-only {
+  background: var(--wash);
+  color: var(--ink);
+  border-color: transparent;
+}
+.goal-strip {
+  display: flex;
+  gap: 0;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--line);
+}
+#goal-fields .goal-strip i {
+  border-radius: 0;
+}
+#goal-total {
+  font-size: 14px;
+  font-weight: 550;
+  margin: 9px 0 18px;
+}
+.nutrition-preview {
+  white-space: pre-line;
+}
+.goal-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #fffef5d9;
+  font-size: 13px;
+  border-top: 1px solid #ffffff35;
+  padding: 9px 0;
+}
+.goal-heading button {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 0;
+  font-weight: 650;
+  color: #ffdc88;
+  font-size: 14px;
+}
+.goal-heading button:hover {
+  text-decoration: underline;
+}
+.macros.with-goal {
+  gap: 5%;
+}
+.macros.with-goal > div {
+  flex: 1;
+  min-width: 0;
+}
+.macros.with-goal > div + div {
+  padding-left: 5%;
+}
+.macros .share-track {
+  height: 5px;
+  background: #ffffff33;
+  border-radius: 8px;
+  position: relative;
+  margin: 10px 0 8px;
+}
+.macros .share-track i {
+  display: block;
+  height: 100%;
+  border-radius: 8px;
+}
+.share-track em {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  border-radius: 1px;
+  background: white;
+  transform: translateX(-50%);
+}
+.with-goal small {
+  display: block;
+  white-space: nowrap;
+  color: #fffef5e8;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+@media (min-width: 961px) {
+  .summary:has(.with-goal) :is(#plate, .sparks) {
+    max-height: 310px;
+  }
+}
+@media (max-width: 780px) {
+  .goal-heading {
+    max-width: 320px;
+  }
+}
+@media (max-width: 600px) {
+  .goal-heading {
+    max-width: none;
+    padding: 5px 0 9px;
+  }
+  .macros.with-goal {
+    padding-top: 0;
+    border-top: none;
+  }
+  .macros.with-goal > div:first-child {
+    flex: 1;
+  }
+  .with-goal small {
+    font-size: 12px;
+  }
+}
+@media (max-width: 400px) {
+  .goal-inputs {
+    gap: 6px;
+  }
+  .goal-inputs .field {
+    font-size: 12px;
+  }
+  .goal-inputs i {
+    display: none;
+  }
+  .macros.with-goal {
+    gap: 3%;
+  }
+  .macros.with-goal > div + div {
+    padding-left: 3%;
+  }
+  .with-goal small {
+    font-size: 11px;
+  }
+  .with-goal b {
+    font-size: 18px;
   }
 }

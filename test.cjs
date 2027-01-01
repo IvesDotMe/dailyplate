@@ -166,3 +166,39 @@ for (const asset of [
   assert(shell.has(new URL(asset, base).href), asset);
 }
 console.log('Passed: offline assets and optional graphics.');
+
+assert.deepEqual(C.KETO, { fat: 75, protein: 20, carbs: 5 });
+assert.deepEqual(C.goalOrder(C.KETO), ['fat', 'protein', 'carbs']);
+assert.deepEqual(C.goalOrder(null), ['protein', 'carbs', 'fat']);
+assert.deepEqual(C.goalOrder({ fat: 20, carbs: 30, protein: 50 }), [
+  'protein',
+  'carbs',
+  'fat',
+]);
+assert.deepEqual(
+  C.macroShares({ fat: 100, protein: 60, carbs: 15, kcal: 1199 }),
+  C.KETO,
+);
+assert.equal(C.macroShares(C.totals([])), null);
+assert.deepEqual(
+  C.macroShares(
+    C.totals([
+      { ...e, fat: 1, carbs: 0, protein: 0, grams: 400 },
+      { ...e, fat: 0, carbs: 9, protein: 0, grams: 100 },
+    ]),
+  ),
+  { fat: 50, protein: 0, carbs: 50 },
+);
+for (const goal of [null, C.KETO, { fat: 30, protein: 35, carbs: 35 }])
+  assert(C.validState({ entries: [e], favorites: [], goal }));
+for (const goal of [
+  { fat: 75, protein: 20, carbs: 6 },
+  { fat: -5, protein: 100, carbs: 5 },
+  { fat: 75.5, protein: 20, carbs: 4.5 },
+  { fat: '75', protein: 20, carbs: 5 },
+  {},
+])
+  assert(!C.validState({ entries: [e], favorites: [], goal }));
+console.log(
+  'Passed: energy shares, goal priority, backup validation and empty days.',
+);

@@ -199,7 +199,9 @@ function favorites() {
 function settings() {
   return (
     heading('Settings', 'Manage your journal and data') +
-    '<div class="settings-list"><div class="card"><h2>Appearance</h2><button class="btn secondary" id="choose-theme">Choose theme</button></div><div class="card"><h2>Install Dailyplate</h2><p>On iPhone, open this site in Safari, tap Share, then Add to Home Screen. On Android, use your browser menu and choose Install app or Add to Home Screen.</p></div><div class="card"><h2>Data & backup</h2><p>Your entries and favourites are saved in this browser, not synced to other devices. Export a backup before clearing browser data.</p><button class="btn secondary" data-export>Export backup</button><button class="btn secondary" data-import>Restore backup</button><input id="import-file" type="file" accept="application/json,.json" hidden></div><div class="card"><h2>Food database</h2><p>Barcode nutrition data comes from <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener">Open Food Facts</a>, a community-maintained database. Verify nutrition against the product label. Barcode lookups require internet access. Food diary entries stay on your device.</p><p class="small">Database licensed under ODbL. Product information may be incomplete.</p></div></div>'
+    '<div class="settings-list">' +
+    goalSettings() +
+    '<div class="card"><h2>Appearance</h2><button class="btn secondary" id="choose-theme">Choose theme</button></div><div class="card"><h2>Install Dailyplate</h2><p>On iPhone, open this site in Safari, tap Share, then Add to Home Screen. On Android, use your browser menu and choose Install app or Add to Home Screen.</p></div><div class="card"><h2>Data & backup</h2><p>This browser stores your entries, favourites and macro goal. Backups include all three. Export a backup before clearing browser data.</p><button class="btn secondary" data-export>Export backup</button><button class="btn secondary" data-import>Restore backup</button><input id="import-file" type="file" accept="application/json,.json" hidden></div><div class="card"><h2>Food database</h2><p>Barcode nutrition data comes from <a href="https://world.openfoodfacts.org/" target="_blank" rel="noopener">Open Food Facts</a>, a community-maintained database. Verify nutrition against the product label. Barcode lookups require internet access. Food diary entries stay on your device.</p><p class="small">Database licensed under ODbL. Product information may be incomplete.</p></div></div>'
   );
 }
 function render() {
@@ -208,6 +210,7 @@ function render() {
     (storageError
       ? '<p class="message error">Saved data could not be read. Check browser storage before adding entries.</p>'
       : '') + { today, history, favorites, settings }[view]();
+  if ($('edit-goal')) $('edit-goal').onclick = editGoal;
   if ($('choose-theme')) $('choose-theme').onclick = appearance;
   showPlate();
   if ($('day-picker')?.showPicker)
@@ -351,6 +354,9 @@ function foodForm(initial = {}, meal = defaultMeal(), edit = false) {
       ...Object.fromEntries(C.KEYS.map((k) => [k, String(f.get(k))])),
     };
   }
+  const otherFoods = state.goal
+    ? dayEntries().filter((item) => !edit || item.id !== e.id)
+    : [];
   function preview() {
     const v = values();
     $('preview').textContent = C.isValidEntry({ ...v, name: v.name || 'Food' })
@@ -364,7 +370,8 @@ function foodForm(initial = {}, meal = defaultMeal(), edit = false) {
             fmt(x.carbs, 1) +
             ' g C · ' +
             fmt(x.fat, 1) +
-            ' g F for this amount'
+            ' g F for this amount' +
+            (state.goal ? goalPreview([...otherFoods, v]) : '')
           );
         })()
       : 'Enter nutrition to see totals.';
@@ -386,7 +393,7 @@ function foodForm(initial = {}, meal = defaultMeal(), edit = false) {
     if (form.elements.favorite.checked && !isFav(entry)) {
       favorites = [...favorites, { ...entry, id: uid() }];
     }
-    if (save({ entries: C.put(state.entries, entry), favorites })) {
+    if (save({ ...state, entries: C.put(state.entries, entry), favorites })) {
       closeModal();
       view = 'today';
       day = entry.date;
@@ -598,7 +605,7 @@ async function importData(e) {
     if (!C.validState(data)) throw Error('Invalid backup');
     if (
       confirm(
-        'Replace your current food entries and favourites with this backup?',
+        'Replace your entries, favourites and macro goal with this backup?',
       ) &&
       save(data)
     ) {
@@ -662,4 +669,4 @@ document.querySelector('.brand').addEventListener('click', (e) => {
 $('themes').onclick = appearance;
 render();
 if ('serviceWorker' in navigator)
-  navigator.serviceWorker.register('./sw.js?v=2').catch(() => {});
+  navigator.serviceWorker.register('./sw.js?v=3').catch(() => {});

@@ -73,11 +73,6 @@ function today() {
           : pretty(day, { weekday: 'long' });
   const date = pretty(day, { month: 'short', day: 'numeric', year: 'numeric' });
   const weekStart = C.shiftDate(day, -6);
-  const macros = [
-    ['protein', 'Protein'],
-    ['carbs', 'Carbs'],
-    ['fat', 'Fat'],
-  ];
   return `<div class="journal">
  <div class="date-head"><h1>${label}</h1>
  <div class="date-controls">
@@ -89,7 +84,7 @@ function today() {
  <section class="summary" aria-label="Daily nutrition">
  <div class="numbers"><div class="summary-head">${icon('fire', 21)} Calories logged</div>
  <div class="energy ${t.kcal >= 999.5 ? 'long' : ''}"><strong>${fmt(t.kcal)}</strong> kcal</div>
- <div class="macros">${macros.map(([key, label]) => `<div><span><i class="${key}"></i>${label}</span><b>${fmt(t[key], 1)}</b> g</div>`).join('')}</div></div>
+ ${macroSummary(t)}</div>
  <div class="orbits"></div>
  <button id="plate" aria-label="Toss the 3D breakfast" title="Toss the breakfast" disabled>
  <img src="breakfast.webp" alt="" draggable="false">
@@ -146,3 +141,144 @@ function showPlate() {
 reduced.addEventListener('change', () => {
   if (view === 'today') render();
 });
+
+const macroNames = { fat: 'Fat', protein: 'Protein', carbs: 'Carbs' };
+
+function goalName(goal) {
+  if (!goal) return 'Off';
+  return C.MACROS.every((key) => goal[key] === C.KETO[key]) ? 'Keto' : 'Custom';
+}
+
+function splitText(split) {
+  return C.goalOrder(state.goal)
+    .map((key) => fmt(split[key], 1) + '% ' + macroNames[key].toLowerCase())
+    .join(' · ');
+}
+
+function goalSettings() {
+  const goal = state.goal;
+  return `<section class="card">
+ <h2>Macro goals</h2>
+ <p>${goal ? `<strong>${goalName(goal)}</strong> · ${splitText(goal)}` : 'Choose Keto or set your own split of calories from fat, protein and carbs.'}</p>
+ <button class="btn secondary" id="edit-goal">${goal ? 'Edit goal' : 'Set goal'}</button>
+ </section>`;
+}
+
+function editGoal() {
+  const current = goalName(state.goal);
+  modal(
+    'Macro goals',
+    `<form id="goal-form">
+ <div class="choices" role="group" aria-label="Macro goal">
+ ${['Off', 'Keto', 'Custom'].map((name) => `<button type="button" data-goal="${name}" aria-pressed="${current === name}">${name}</button>`).join('')}
+ </div>
+ <p class="form-note" id="goal-help"></p>
+ <fieldset id="goal-fields">
+ <legend>Share of macro calories</legend>
+ <div class="goal-inputs">${C.MACROS.map(
+   (key) => `<label class="field"><i class="${key}"></i>${macroNames[key]} (%)
+ <input name="${key}" type="number" required min="0" max="100" step="1" inputmode="numeric" value="${state.goal?.[key] ?? ''}"></label>`,
+ ).join('')}</div>
+ <div class="goal-strip" aria-hidden="true">${C.MACROS.map((key) => `<i class="${key}"></i>`).join('')}</div>
+ <p id="goal-total" role="status"></p>
+ <p class="form-note">Dailyplate estimates calorie shares using 9 kcal per gram of fat and 4 per gram of protein or carbs. It uses carbs as logged, so the estimate may differ from the label.</p>
+ </fieldset>
+ <p class="message" role="alert" id="goal-error" hidden></p>
+ <div class="modal-actions"><button type="button" class="btn secondary" data-close>Cancel</button><button class="btn" type="submit">Save goal</button></div>
+ </form>`,
+  );
+  const form = $('goal-form'),
+    fields = $('goal-fields'),
+    submit = form.querySelector('[type=submit]');
+  const inputs = C.MACROS.map((key) => form.elements[key]);
+  const draft = () =>
+    Object.fromEntries(
+      inputs.map((input) => [input.name, input.valueAsNumber]),
+    );
+  let selected = current;
+  let custom = state.goal;
+  function update() {
+    const values = draft();
+    const total = inputs.reduce((sum, input) => sum + input.valueAsNumber, 0);
+    const valid = C.validGoal(values);
+    submit.disabled = selected !== 'Off' && !valid;
+    $('goal-total').textContent = valid
+      ? 'Total 100%'
+      : inputs.every((input) => input.validity.valid) && Number.isFinite(total)
+        ? `Total ${total}%. Adjust the split to reach 100%.`
+        : 'Enter whole percentages from 0 to 100.';
+    for (const key of C.MACROS)
+      form.querySelector('.goal-strip .' + key).style.width =
+        Math.min(100, Math.max(0, values[key] || 0)) + '%';
+  }
+  function select(name) {
+    if (
+      selected === 'Custom' ||
+      (selected === 'Keto' && !custom && name === 'Custom')
+    )
+      custom = draft();
+    selected = name;
+    for (const b of form.querySelectorAll('[data-goal]'))
+      b.setAttribute('aria-pressed', b.dataset.goal === name);
+    fields.hidden = fields.disabled = name === 'Off';
+    $('goal-help').textContent = {
+      Off: 'Show grams and calories without comparing them to a goal.',
+      Keto: 'This preset puts fat first. Choose Custom to adjust the percentages.',
+      Custom: 'Your largest target appears first in the journal.',
+    }[name];
+    const values = name === 'Keto' ? C.KETO : custom;
+    for (const input of inputs) {
+      input.readOnly = name === 'Keto';
+      const value = values?.[input.name];
+      input.value = Number.isFinite(value) ? value : '';
+    }
+    update();
+  }
+  for (const button of form.querySelectorAll('[data-goal]'))
+    button.onclick = () => select(button.dataset.goal);
+  form.oninput = update;
+  select(current);
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    const goal = selected === 'Off' ? null : draft();
+    if (goal && !C.validGoal(goal)) return;
+    if (storageError || !save({ ...state, goal })) {
+      $('goal-error').hidden = false;
+      $('goal-error').textContent =
+        'Could not save this goal. Check your browser storage.';
+      return;
+    }
+    closeModal();
+    render();
+    $('edit-goal')?.focus({ preventScroll: true });
+    toast(goal ? goalName(goal) + ' goal saved' : 'Macro goals off');
+  };
+}
+
+function goalPreview(entries) {
+  const projected = C.macroShares(C.totals(entries));
+  return projected ? '\nDay with this food · ' + splitText(projected) : '';
+}
+
+function macroSummary(totals) {
+  const goal = state.goal;
+  const shares = goal && C.macroShares(totals);
+  const header = goal
+    ? `<div class="goal-heading">
+ <button id="edit-goal" aria-label="Edit ${goalName(goal)} goal">${goalName(goal)} goal ${icon('next', 14)}</button>
+ <span>Calorie share / target</span>
+ </div>`
+    : '';
+  return (
+    header +
+    `<div class="macros${goal ? ' with-goal' : ''}">${C.goalOrder(goal)
+      .map((key) => {
+        const comparison = goal
+          ? `<div class="share-track" aria-hidden="true"><i class="${key}" style="width:${shares?.[key] ?? 0}%"></i><em style="left:${goal[key]}%"></em></div>
+ <small>${shares ? fmt(shares[key], 1) + '%' : '—'} / ${goal[key]}%</small>`
+          : '';
+        return `<div><span><i class="${key}"></i>${macroNames[key]}</span><b>${fmt(totals[key], 1)}</b> g${comparison}</div>`;
+      })
+      .join('')}</div>`
+  );
+}
